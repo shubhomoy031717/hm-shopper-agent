@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H&M Shopping Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* =====================================================================
+   GLOBAL RESET & VARIABLES
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --hm-red:    #e50010;
+  --hm-dark:   #111111;
+  --hm-mid:    #666666;
+  --hm-light:  #F7F5F2;
+  --hm-warm:   #EDE9E3;
+  --hm-border: rgba(0,0,0,0.09);
+  --white:     #FFFFFF;
+  --green:     #2E7D50;
+  --font-d:    'Playfair Display', Georgia, serif;
+  --font-b:    'DM Sans', sans-serif;
+  --radius-lg: 48px;
+  --radius-md: 18px;
+  --radius-sm: 10px;
+}
+
+body {
+  font-family: var(--font-b);
+  background: linear-gradient(145deg, #0d1117 0%, #1a1a2e 40%, #16213e 70%, #0f3460 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow: hidden;
+}
+
+/* =====================================================================
+   IPHONE 15 PRO FRAME
+   ===================================================================== */
+.phone {
+  position: relative;
+  width: 393px;
+  height: 852px;
+  background: var(--white);
+  border-radius: var(--radius-lg);
+  box-shadow:
+    0 0 0 2px #4a4a4f,
+    0 0 0 4px #636366,
+    0 0 0 6px #8E8E93,
+    0 0 0 8px #aeaeb2,
+    0 0 0 10px #636366,
+    0 40px 120px rgba(0,0,0,0.65),
+    inset 0 0 0 1px rgba(255,255,255,0.08);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+/* Side buttons */
+.phone::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 120px;
+  width: 4px;
+  height: 32px;
+  background: #8E8E93;
+  border-radius: 2px 0 0 2px;
+  box-shadow: 0 44px 0 #8E8E93, 0 88px 0 #8E8E93;
+  z-index: 10;
+}
+.phone::after {
+  content: '';
+  position: absolute;
+  right: -12px;
+  top: 160px;
+  width: 4px;
+  height: 72px;
+  background: #8E8E93;
+  border-radius: 0 2px 2px 0;
+  z-index: 10;
+}
+
+/* =====================================================================
+   STATUS BAR + DYNAMIC ISLAND
+   ===================================================================== */
+.top-bar {
+  position: relative;
+  height: 54px;
+  background: var(--white);
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 4px;
+}
+
+.dynamic-island {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 34px;
+  background: #000;
+  border-radius: 20px;
+  z-index: 5;
+}
+
+.status-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hm-dark);
+  height: 20px;
+}
+
+.status-time { font-size: 15px; font-weight: 700; }
+.status-icons { display: flex; align-items: center; gap: 5px; }
+.status-icons svg { width: 16px; height: 12px; }
+
+/* =====================================================================
+   SCREEN (scrollable content area)
+   ===================================================================== */
+.screen {
+  height: calc(100% - 54px - 34px);
+  position: relative;
+  overflow: hidden;
+  background: var(--white);
+}
+
+/* =====================================================================
+   HOME INDICATOR
+   ===================================================================== */
+.home-indicator {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+}
+.home-bar {
+  width: 134px;
+  height: 5px;
+  background: rgba(0,0,0,0.2);
+  border-radius: 3px;
+}
+
+/* =====================================================================
+   LOGIN SCREEN
+   ===================================================================== */
+#loginScreen {
+  position: absolute;
+  inset: 0;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 28px;
+  transition: opacity 0.4s, transform 0.4s;
+  z-index: 30;
+}
+#loginScreen.hidden { opacity: 0; pointer-events: none; transform: scale(0.96); }
+
+.login-logo {
+  font-family: var(--font-d);
+  font-size: 52px;
+  font-weight: 600;
+  color: var(--hm-red);
+  letter-spacing: -1px;
+  margin-bottom: 6px;
+}
+.login-tagline {
+  font-size: 12px;
+  color: var(--hm-mid);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 40px;
+}
+
+.login-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hm-mid);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  align-self: flex-start;
+  margin-bottom: 10px;
+}
+
+.user-avatars {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 28px;
+  width: 100%;
+}
+.user-avatar-btn {
+  flex: 1;
+  padding: 14px 8px;
+  border: 2px solid var(--hm-border);
+  border-radius: 14px;
+  background: var(--hm-light);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+}
+.user-avatar-btn:hover { border-color: var(--hm-red); background: #fff5f5; }
+.user-avatar-btn.selected { border-color: var(--hm-red); background: #fff0f1; }
+.avatar-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--hm-red);
+  color: white;
+  font-size: 22px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 8px;
+}
+.avatar-name { font-size: 14px; font-weight: 600; color: var(--hm-dark); }
+.avatar-style { font-size: 11px; color: var(--hm-mid); margin-top: 2px; }
+
+.login-input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1.5px solid var(--hm-border);
+  border-radius: 12px;
+  font-family: var(--font-b);
+  font-size: 15px;
+  color: var(--hm-dark);
+  background: var(--hm-light);
+  outline: none;
+  margin-bottom: 20px;
+  transition: border-color 0.2s;
+}
+.login-input:focus { border-color: var(--hm-red); background: white; }
+.login-input::placeholder { color: #aaa; }
+
+.login-btn {
+  width: 100%;
+  padding: 15px;
+  background: var(--hm-red);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-family: var(--font-b);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: background 0.2s, transform 0.1s;
+}
+.login-btn:active { transform: scale(0.98); background: #c8000e; }
+
+.rename-icon {
+  font-size: 10px;
+  position: absolute;
+  top: -4px;
+  right: -18px;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+.rename-icon:hover { opacity: 1; }
+
+.order-detail-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #666;
+  padding: 2px 0;
+}
+.order-detail-row span:first-child { color: #999; }
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--hm-mid);
+  cursor: pointer;
+  text-decoration: underline;
+}
+.guest-link:hover { color: var(--hm-red); }
+
+/* =====================================================================
+   STORE SPLASH SCREEN
+   ===================================================================== */
+#storeSplash {
+  position: absolute;
+  inset: 0;
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 28px 24px 16px;
+  overflow-y: auto;
+  transition: opacity 0.35s, transform 0.35s;
+  z-index: 20;
+}
+#storeSplash.hidden { opacity: 0; pointer-events: none; transform: translateY(20px); }
+
+.splash-logo {
+  font-family: var(--font-d);
+  font-size: 40px;
+  font-weight: 600;
+  color: var(--hm-red);
+  letter-spacing: -1px;
+  margin-bottom: 4px;
+}
+.splash-sub {
+  font-size: 13px;
+  color: var(--hm-mid);
+  margin-bottom: 24px;
+  letter-spacing: 0.5px;
+}
+.splash-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hm-mid);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  align-self: flex-start;
+  margin-bottom: 10px;
+}
+.store-list { width: 100%; }
+.store-item {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--hm-border);
+  border-radius: 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--hm-light);
+}
+.store-item:hover { border-color: var(--hm-red); background: #fff5f5; transform: translateX(2px); }
+.store-pin {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--hm-red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 12px;
+}
+.store-info { flex: 1; }
+.store-name { font-size: 14px; font-weight: 600; color: var(--hm-dark); }
+.store-city { font-size: 12px; color: var(--hm-mid); margin-top: 1px; }
+.store-arrow { color: var(--hm-mid); font-size: 18px; }
+
+/* =====================================================================
+   CHAT SCREEN
+   ===================================================================== */
+#chatScreen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  background: var(--hm-light);
+}
+
+/* Chat Header */
+.chat-header {
+  background: var(--hm-red);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(229,0,16,0.3);
+}
+.chat-logo {
+  font-family: var(--font-d);
+  font-size: 22px;
+  font-weight: 600;
+  color: white;
+  letter-spacing: -0.5px;
+  flex-shrink: 0;
+}
+.store-chip {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255,255,255,0.18);
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 20px;
+  padding: 5px 10px;
+  cursor: pointer;
+  transition: background 0.2s;
+  min-width: 0;
+}
+.store-chip:hover { background: rgba(255,255,255,0.28); }
+.store-chip span {
+  font-size: 11px;
+  color: white;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.header-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.18);
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.2s;
+  position: relative;
+}
+.header-icon-btn:hover { background: rgba(255,255,255,0.3); }
+.cart-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  background: white;
+  color: var(--hm-red);
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 700;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.cart-badge.visible { display: flex; }
+
+/* Messages */
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-behavior: smooth;
+}
+.chat-messages::-webkit-scrollbar { width: 3px; }
+.chat-messages::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 2px; }
+
+.msg-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  max-width: 100%;
+}
+.msg-row.bot { align-self: flex-start; }
+.msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
+
+.msg-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--hm-red);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.msg-content { max-width: 240px; display: flex; flex-direction: column; gap: 4px; }
+.msg-row.user .msg-content { align-items: flex-end; }
+
+.msg-bubble {
+  padding: 10px 13px;
+  border-radius: 18px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.msg-row.bot .msg-bubble {
+  background: white;
+  color: var(--hm-dark);
+  border-bottom-left-radius: 5px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.msg-row.user .msg-bubble {
+  background: var(--hm-dark);
+  color: white;
+  border-bottom-right-radius: 5px;
+}
+
+.msg-image {
+  width: 160px;
+  border-radius: 14px;
+  object-fit: cover;
+  max-height: 160px;
+  display: block;
+}
+
+.msg-meta {
+  font-size: 10px;
+  color: var(--hm-mid);
+  padding: 0 4px;
+}
+
+/* Typing indicator */
+.typing-row { display: flex; align-items: flex-end; gap: 7px; }
+.typing-bubble {
+  background: white;
+  border-radius: 18px;
+  border-bottom-left-radius: 5px;
+  padding: 12px 16px;
+  display: flex;
+  gap: 5px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.typing-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--hm-mid);
+  animation: typingPulse 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingPulse {
+  0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* Message animation */
+.msg-animate { animation: msgIn 0.25s ease; }
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* =====================================================================
+   PRODUCT CARDS & OUTFIT CARDS
+   ===================================================================== */
+.product-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 8px;
+  width: 240px;
+}
+.product-card {
+  background: var(--hm-light);
+  border: 1px solid var(--hm-border);
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.product-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.product-img-placeholder {
+  width: 100%;
+  height: 72px;
+  background: linear-gradient(135deg, var(--hm-warm) 0%, var(--hm-border) 100%);
+  border-radius: 8px;
+  margin-bottom: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+.product-cat {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--hm-red);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 2px;
+}
+.product-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--hm-dark);
+  line-height: 1.3;
+  margin-bottom: 4px;
+}
+.product-price {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--hm-dark);
+  margin-bottom: 6px;
+}
+.add-cart-btn {
+  width: 100%;
+  padding: 5px 0;
+  background: var(--hm-dark);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-family: var(--font-b);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: background 0.2s;
+}
+.add-cart-btn:hover { background: var(--hm-red); }
+.add-cart-btn.added { background: var(--green); }
+
+/* Outfit card */
+.outfit-card {
+  background: white;
+  border: 1.5px solid var(--hm-red);
+  border-radius: 14px;
+  padding: 12px;
+  margin-top: 8px;
+  width: 248px;
+}
+.outfit-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.outfit-badge {
+  background: var(--hm-red);
+  color: white;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+.outfit-title { font-size: 12px; font-weight: 600; color: var(--hm-dark); }
+.outfit-items { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.outfit-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: var(--hm-light);
+  border-radius: 8px;
+}
+.outfit-item-icon {
+  width: 28px; height: 28px;
+  background: var(--hm-warm);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.outfit-item-info { flex: 1; min-width: 0; }
+.outfit-item-name { font-size: 11px; font-weight: 600; color: var(--hm-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.outfit-item-price { font-size: 11px; color: var(--hm-mid); }
+.outfit-total { font-size: 12px; font-weight: 700; color: var(--hm-dark); margin-bottom: 8px; }
+.add-all-btn {
+  width: 100%;
+  padding: 8px;
+  background: var(--hm-red);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-b);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: background 0.2s;
+}
+.add-all-btn:hover { background: #c8000e; }
+
+/* Garment chips */
+.garment-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  max-width: 240px;
+}
+.garment-chip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  background: white;
+  border: 1px solid var(--hm-red);
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--hm-red);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.garment-chip:hover { background: var(--hm-red); color: white; }
+
+/* Quick replies */
+.quick-replies {
+  padding: 6px 12px 8px;
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.quick-replies::-webkit-scrollbar { display: none; }
+.qr-pill {
+  white-space: nowrap;
+  padding: 7px 13px;
+  border: 1.5px solid var(--hm-red);
+  color: var(--hm-red);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  background: white;
+}
+.qr-pill:hover { background: var(--hm-red); color: white; }
+
+/* Image preview bar */
+#imagePreviewBar {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: white;
+  border-top: 0.5px solid var(--hm-border);
+  flex-shrink: 0;
+}
+.preview-thumb-wrap { position: relative; }
+.preview-thumb-wrap img {
+  width: 46px; height: 46px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--hm-border);
+  display: block;
+}
+.preview-remove {
+  position: absolute;
+  top: -6px; right: -6px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--hm-dark);
+  color: white;
+  border: none;
+  font-size: 10px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.preview-label { font-size: 11px; color: var(--hm-mid); flex: 1; }
+
+/* Input bar */
+.chat-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: white;
+  border-top: 0.5px solid var(--hm-border);
+  flex-shrink: 0;
+}
+.input-icon-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: var(--hm-light);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.input-icon-btn:hover { background: var(--hm-warm); }
+.chat-input {
+  flex: 1;
+  padding: 9px 14px;
+  background: var(--hm-light);
+  border: 1.5px solid var(--hm-border);
+  border-radius: 20px;
+  font-family: var(--font-b);
+  font-size: 14px;
+  color: var(--hm-dark);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.chat-input:focus { border-color: var(--hm-red); background: white; }
+.chat-input::placeholder { color: #aaa; }
+.send-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--hm-red);
+  border: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s, transform 0.1s;
+}
+.send-btn:hover { background: #c8000e; }
+.send-btn:active { transform: scale(0.9); }
+.send-btn:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+
+/* =====================================================================
+   MODALS (Store re-selector & Cart)
+   ===================================================================== */
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: none;
+  align-items: flex-end;
+  z-index: 40;
+  backdrop-filter: blur(2px);
+}
+.modal-overlay.open { display: flex; }
+
+.modal-sheet {
+  width: 100%;
+  background: white;
+  border-radius: 24px 24px 0 0;
+  max-height: 88%;
+  overflow-y: auto;
+  animation: slideUp 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
+}
+.modal-handle {
+  width: 40px; height: 4px;
+  background: var(--hm-border);
+  border-radius: 2px;
+  margin: 12px auto 0;
+}
+.modal-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--hm-dark);
+  padding: 14px 20px 10px;
+  border-bottom: 0.5px solid var(--hm-border);
+}
+.modal-body { padding: 12px 16px 24px; }
+
+/* Cart modal items */
+.cart-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 0.5px solid var(--hm-border);
+}
+.cart-item-icon {
+  width: 42px; height: 42px;
+  background: var(--hm-light);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.cart-item-info { flex: 1; min-width: 0; }
+.cart-item-name { font-size: 13px; font-weight: 600; color: var(--hm-dark); }
+.cart-item-price { font-size: 12px; color: var(--hm-mid); margin-top: 2px; }
+.qty-controls { display: flex; align-items: center; gap: 8px; }
+.qty-btn {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 1.5px solid var(--hm-border);
+  background: white;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600;
+  transition: all 0.15s;
+}
+.qty-btn:hover { border-color: var(--hm-red); color: var(--hm-red); }
+.qty-num { font-size: 13px; font-weight: 600; min-width: 18px; text-align: center; }
+
+.cart-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--hm-mid);
+  font-size: 14px;
+}
+.cart-subtotal {
+  display: flex;
+  justify-content: space-between;
+  padding: 14px 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--hm-dark);
+}
+.checkout-btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--hm-red);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-family: var(--font-b);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+  letter-spacing: 0.5px;
+  transition: background 0.2s;
+}
+.checkout-btn:hover { background: #c8000e; }
+</style>
+</head>
+<body>
+
+<!-- ================================================================
+     IPHONE FRAME
+     ================================================================ -->
+<div class="phone">
+
+  <!-- Status bar + Dynamic Island -->
+  <div class="top-bar">
+    <div class="dynamic-island"></div>
+    <div class="status-bar">
+      <span class="status-time" id="clockTime">9:41</span>
+      <div class="status-icons">
+        <!-- Signal -->
+        <svg viewBox="0 0 17 12" fill="none">
+          <rect x="0" y="7" width="3" height="5" rx="0.8" fill="black"/>
+          <rect x="4.5" y="4.5" width="3" height="7.5" rx="0.8" fill="black"/>
+          <rect x="9" y="2" width="3" height="10" rx="0.8" fill="black"/>
+          <rect x="13.5" y="0" width="3" height="12" rx="0.8" fill="black" opacity="0.3"/>
+        </svg>
+        <!-- WiFi -->
+        <svg viewBox="0 0 16 12" fill="none">
+          <path d="M8 9.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z" fill="black"/>
+          <path d="M3.5 6.5a6.5 6.5 0 0 1 9 0" stroke="black" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+          <path d="M0.5 3.5a10.5 10.5 0 0 1 15 0" stroke="black" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.5"/>
+        </svg>
+        <!-- Battery -->
+        <svg viewBox="0 0 25 12" fill="none">
+          <rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="black" stroke-width="1"/>
+          <rect x="2" y="2" width="16" height="8" rx="1.5" fill="black"/>
+          <path d="M23 4v4a2 2 0 0 0 0-4z" fill="black" opacity="0.4"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen -->
+  <div class="screen">
+
+    <!-- ============================================================
+         LOGIN SCREEN
+         ============================================================ -->
+    <div id="loginScreen">
+      <div class="login-logo">H&M</div>
+      <div class="login-tagline">Fashion · Style · You</div>
+
+      <div class="login-section-label">Choose your profile</div>
+      <div class="user-avatars">
+        <div class="user-avatar-btn" id="avatarJack" onclick="selectUser('jack')">
+          <div class="avatar-circle" id="circleJack">J</div>
+          <div style="position:relative;display:inline-block;">
+            <div class="avatar-name" id="nameJack">Jack</div>
+            <span class="rename-icon" onclick="startRename(event,'jack')" title="Edit name">✏️</span>
+          </div>
+          <div class="avatar-style">Smart Casual</div>
+        </div>
+        <div class="user-avatar-btn" id="avatarNancy" onclick="selectUser('nancy')">
+          <div class="avatar-circle" id="circleNancy" style="background:#c8000e;">N</div>
+          <div style="position:relative;display:inline-block;">
+            <div class="avatar-name" id="nameNancy">Nancy</div>
+            <span class="rename-icon" onclick="startRename(event,'nancy')" title="Edit name">✏️</span>
+          </div>
+          <div class="avatar-style">Contemporary Style</div>
+        </div>
+      </div>
+
+      <input class="login-input" id="passwordInput" type="password"
+             placeholder="Enter password"
+             onkeydown="if(event.key==='Enter')doLogin()">
+      <button class="login-btn" onclick="doLogin()">Sign In</button>
+      <span class="guest-link" onclick="guestLogin()">Continue as guest</span>
+    </div>
+
+    <!-- Rename inline input (floating) -->
+    <div id="renamePopup" style="display:none;position:absolute;z-index:50;background:white;
+         border-radius:12px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,0.18);
+         left:50%;transform:translateX(-50%);top:38%;width:240px;">
+      <div style="font-size:12px;font-weight:600;color:#666;margin-bottom:8px;">Enter new display name</div>
+      <input id="renameInput" type="text" maxlength="20"
+             style="width:100%;padding:9px 12px;border:1.5px solid #e50010;border-radius:8px;
+                    font-family:'DM Sans',sans-serif;font-size:14px;outline:none;"
+             onkeydown="if(event.key==='Enter')saveRename();if(event.key==='Escape')closeRename();">
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button onclick="saveRename()" style="flex:1;padding:8px;background:#e50010;color:white;
+                border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;
+                font-weight:600;cursor:pointer;">Save</button>
+        <button onclick="closeRename()" style="flex:1;padding:8px;background:#f0f0f0;color:#333;
+                border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;">Cancel</button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         STORE SPLASH
+         ============================================================ -->
+    <div id="storeSplash" class="hidden">
+      <div class="splash-logo">H&M</div>
+      <div class="splash-sub">Your personal style assistant</div>
+      <div class="splash-label">Choose your store</div>
+      <div class="store-list" id="storeList"></div>
+    </div>
+
+    <!-- ============================================================
+         CHAT SCREEN
+         ============================================================ -->
+    <div id="chatScreen">
+      <!-- Header -->
+      <div class="chat-header">
+        <div class="chat-logo">H&M</div>
+        <div class="store-chip" id="storeChip" onclick="openModal('storeModal')">
+          <svg width="10" height="12" viewBox="0 0 10 14" fill="none">
+            <path d="M5 0C2.24 0 0 2.24 0 5c0 3.75 5 9 5 9s5-5.25 5-9c0-2.76-2.24-5-5-5zm0 6.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="white"/>
+          </svg>
+          <span id="storeChipLabel">Select Store</span>
+          <svg width="8" height="6" viewBox="0 0 8 6" fill="none">
+            <path d="M1 1l3 3 3-3" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <button class="header-icon-btn" onclick="triggerImagePicker()" title="Upload photo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="12" cy="13" r="4" stroke="white" stroke-width="2"/>
+          </svg>
+        </button>
+        <button class="header-icon-btn" onclick="openModal('cartModal')" title="Cart">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="3" y1="6" x2="21" y2="6" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            <path d="M16 10a4 4 0 0 1-8 0" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <div class="cart-badge" id="cartBadge">0</div>
+        </button>
+        <button class="header-icon-btn" onclick="openModal('ordersModal')" title="My Orders">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="14 2 14 8 20 8" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="9" y1="13" x2="15" y2="13" stroke="white" stroke-width="2" stroke-linecap="round"/>
+            <line x1="9" y1="17" x2="13" y2="17" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="header-icon-btn" onclick="doLogout()" title="Log out">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="16 17 21 12 16 7" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="21" y1="12" x2="9" y2="12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Messages -->
+      <div class="chat-messages" id="chatMessages"></div>
+
+      <!-- Quick replies -->
+      <div class="quick-replies" id="quickReplies">
+        <div class="qr-pill" onclick="sendQuick('I need an outfit for a wedding')">💍 Wedding outfit</div>
+        <div class="qr-pill" onclick="sendQuick('Show me items under $75')">💰 Budget picks</div>
+        <div class="qr-pill" onclick="sendQuick('I am going to a summer evening concert, show me a complete outfit')">🎵 Concert look</div>
+        <div class="qr-pill" onclick="sendQuick('What is your return policy and shipping options?')">📦 Returns & shipping</div>
+        <div class="qr-pill" onclick="sendQuick('What are your store hours?')">🕐 Store hours</div>
+        <div class="qr-pill" onclick="sendQuick('Check my order status')">📬 Track order</div>
+      </div>
+
+      <!-- Image preview bar -->
+      <div id="imagePreviewBar">
+        <div class="preview-thumb-wrap">
+          <img id="imagePreviewThumb" src="" alt="preview">
+          <button class="preview-remove" onclick="clearImage()">✕</button>
+        </div>
+        <span class="preview-label">📷 Photo attached — describe what you're looking for</span>
+      </div>
+
+      <!-- Input bar -->
+      <div class="chat-input-wrap">
+        <button class="input-icon-btn" onclick="triggerImagePicker()" title="Attach image">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="18" height="18" rx="2" stroke="#666" stroke-width="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5" fill="#666"/>
+            <polyline points="21,15 16,10 5,21" stroke="#666" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <input class="chat-input" id="chatInput" type="text"
+               placeholder="Ask Alex anything…"
+               onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();handleSend();}">
+        <button class="send-btn" id="sendBtn" onclick="handleSend()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <line x1="22" y1="2" x2="11" y2="13" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         STORE MODAL (re-selector)
+         ============================================================ -->
+    <div class="modal-overlay" id="storeModal" onclick="if(event.target===this)closeModal('storeModal')">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Choose Store</div>
+        <div class="modal-body" id="storeModalBody"></div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         CART MODAL
+         ============================================================ -->
+    <div class="modal-overlay" id="cartModal" onclick="if(event.target===this)closeModal('cartModal')">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Shopping Bag</div>
+        <div class="modal-body" id="cartBody"></div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         ORDERS MODAL
+         ============================================================ -->
+    <div class="modal-overlay" id="ordersModal" onclick="if(event.target===this)closeModal('ordersModal')">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-title">My Orders</div>
+        <div class="modal-body" id="ordersBody"></div>
+      </div>
+    </div>
+
+  </div><!-- /screen -->
+
+  <!-- Home indicator -->
+  <div class="home-indicator"><div class="home-bar"></div></div>
+
+  <!-- Hidden file input -->
+  <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/gif"
+         style="display:none" onchange="handleImageSelect(event)">
+
+</div><!-- /phone -->
+
+<!-- ================================================================
+     JAVASCRIPT
+     ================================================================ -->
+<script>
+// -----------------------------------------------------------------------
+// State
+// -----------------------------------------------------------------------
+let currentUser    = null;   // 'jack' | 'nancy' | 'guest'
+let currentStoreId = null;
+let conversationHistory = [];
+let pendingImage   = null;   // { base64: dataUri, mime: string }
+let isBotTyping    = false;
+let quickRepliesShown = true;
+let cart = [];               // [{id, name, price, qty, emoji}]
+let renamingUser   = null;   // 'jack' | 'nancy'
+
+// Display names — loaded from localStorage, fallback to defaults
+const DEFAULT_NAMES = { jack: "Jack", nancy: "Nancy" };
+const displayNames = {
+  jack:  localStorage.getItem("hm_name_jack")  || "Jack",
+  nancy: localStorage.getItem("hm_name_nancy") || "Nancy",
+};
+
+// -----------------------------------------------------------------------
+// Stores data
+// -----------------------------------------------------------------------
+const STORES = [
+  { id: "hm-nyc-5th",     name: "H&M Fifth Avenue",       city: "New York, NY",        emoji: "🗽" },
+  { id: "hm-la-grove",    name: "H&M The Grove",           city: "Los Angeles, CA",     emoji: "🌴" },
+  { id: "hm-chi-mag",     name: "H&M Magnificent Mile",    city: "Chicago, IL",         emoji: "🌃" },
+  { id: "hm-sf-powell",   name: "H&M Powell Street",       city: "San Francisco, CA",   emoji: "🌉" },
+  { id: "hm-mia-lincoln", name: "H&M Lincoln Road",        city: "Miami, FL",           emoji: "🌊" },
+  { id: "hm-bos-newbury", name: "H&M Newbury Street",      city: "Boston, MA",          emoji: "🦞" },
+];
+
+const CATEGORY_EMOJI = {
+  dress: "👗", top: "👕", pants: "👖",
+  accessory: "💎", shoes: "👟", bag: "👜",
+};
+
+// -----------------------------------------------------------------------
+// Clock
+// -----------------------------------------------------------------------
+function updateClock() {
+  const now = new Date();
+  let h = now.getHours(), m = now.getMinutes();
+  document.getElementById("clockTime").textContent =
+    `${h}:${m.toString().padStart(2,'0')}`;
+}
+setInterval(updateClock, 10000);
+updateClock();
+
+// -----------------------------------------------------------------------
+// Init: populate store lists
+// -----------------------------------------------------------------------
+function buildStoreLists() {
+  const splash = document.getElementById("storeList");
+  const modal  = document.getElementById("storeModalBody");
+  splash.innerHTML = "";
+  modal.innerHTML  = "";
+
+  STORES.forEach(s => {
+    const item = `
+      <div class="store-item" onclick="selectStore('${s.id}','${s.name}','${s.city}')">
+        <div class="store-pin">
+          <svg width="14" height="16" viewBox="0 0 10 14" fill="none">
+            <path d="M5 0C2.24 0 0 2.24 0 5c0 3.75 5 9 5 9s5-5.25 5-9c0-2.76-2.24-5-5-5zm0 6.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" fill="white"/>
+          </svg>
+        </div>
+        <div class="store-info">
+          <div class="store-name">${s.emoji} ${s.name}</div>
+          <div class="store-city">${s.city}</div>
+        </div>
+        <div class="store-arrow">›</div>
+      </div>`;
+    splash.insertAdjacentHTML("beforeend", item);
+    modal.insertAdjacentHTML("beforeend", item);
+  });
+}
+
+// -----------------------------------------------------------------------
+// Login
+// -----------------------------------------------------------------------
+function applyDisplayNames() {
+  document.getElementById("nameJack").textContent  = displayNames.jack;
+  document.getElementById("nameNancy").textContent = displayNames.nancy;
+  document.getElementById("circleJack").textContent  = displayNames.jack.charAt(0).toUpperCase();
+  document.getElementById("circleNancy").textContent = displayNames.nancy.charAt(0).toUpperCase();
+}
+
+function startRename(event, userId) {
+  event.stopPropagation();   // don't trigger selectUser
+  renamingUser = userId;
+  const popup = document.getElementById("renamePopup");
+  const input = document.getElementById("renameInput");
+  input.value = displayNames[userId];
+  popup.style.display = "block";
+  input.focus();
+  input.select();
+}
+
+function saveRename() {
+  const val = document.getElementById("renameInput").value.trim();
+  if (val && renamingUser) {
+    displayNames[renamingUser] = val;
+    localStorage.setItem(`hm_name_${renamingUser}`, val);
+    applyDisplayNames();
+  }
+  closeRename();
+}
+
+function closeRename() {
+  document.getElementById("renamePopup").style.display = "none";
+  renamingUser = null;
+}
+
+function selectUser(userId) {
+  currentUser = userId;
+  document.querySelectorAll(".user-avatar-btn").forEach(el => el.classList.remove("selected"));
+  document.getElementById(userId === "jack" ? "avatarJack" : "avatarNancy").classList.add("selected");
+  document.getElementById("passwordInput").focus();
+}
+
+function doLogin() {
+  if (!currentUser) {
+    document.getElementById("avatarJack").style.border = "2px solid #e50010";
+    setTimeout(() => document.getElementById("avatarJack").style.border = "", 1500);
+    return;
+  }
+  transitionTo("login", "store");
+}
+
+function guestLogin() {
+  currentUser = "guest";
+  transitionTo("login", "store");
+}
+
+function doLogout() {
+  // Reset all session state
+  currentUser    = null;
+  currentStoreId = null;
+  conversationHistory = [];
+  cart = [];
+  isBotTyping = false;
+  quickRepliesShown = true;
+  pendingImage = null;
+  updateCartBadge();
+  clearImage();
+
+  // Clear messages
+  document.getElementById("chatMessages").innerHTML = "";
+  document.getElementById("quickReplies").style.display = "flex";
+
+  // Hide chat, show login
+  document.getElementById("chatScreen").style.display = "none";
+  document.getElementById("storeSplash").style.display = "none";
+  const login = document.getElementById("loginScreen");
+  login.style.display = "flex";
+  login.classList.remove("hidden");
+  document.querySelectorAll(".user-avatar-btn").forEach(el => el.classList.remove("selected"));
+  document.getElementById("passwordInput").value = "";
+}
+
+// -----------------------------------------------------------------------
+// Screen transitions
+// -----------------------------------------------------------------------
+function transitionTo(from, to) {
+  const screens = { login: "loginScreen", store: "storeSplash", chat: "chatScreen" };
+  const fromEl = document.getElementById(screens[from]);
+  const toEl   = to === "chat" ? document.getElementById("chatScreen") :
+                 document.getElementById(screens[to]);
+
+  if (from === "login") {
+    fromEl.classList.add("hidden");
+    setTimeout(() => {
+      fromEl.style.display = "none";
+      const splash = document.getElementById("storeSplash");
+      splash.style.display = "flex";
+      splash.classList.remove("hidden");
+    }, 400);
+  } else if (from === "store") {
+    const splash = document.getElementById("storeSplash");
+    splash.classList.add("hidden");
+    setTimeout(() => {
+      splash.style.display = "none";
+      document.getElementById("chatScreen").style.display = "flex";
+      initChat();
+    }, 350);
+  }
+}
+
+// -----------------------------------------------------------------------
+// Store selection
+// -----------------------------------------------------------------------
+function selectStore(id, name, city) {
+  currentStoreId = id;
+  document.getElementById("storeChipLabel").textContent = name.replace("H&M ", "");
+  closeModal("storeModal");
+
+  if (document.getElementById("chatScreen").style.display === "flex") {
+    // Switching store mid-session
+    const note = `Switched to ${name} (${city}). How can I help you today? 🛍️`;
+    addBotMessage(note);
+    conversationHistory = [];  // fresh context for new store
+  } else {
+    transitionTo("store", "chat");
+  }
+}
+
+// -----------------------------------------------------------------------
+// Chat initialisation
+// -----------------------------------------------------------------------
+function initChat() {
+  const greeting = getGreeting();
+  addBotMessage(greeting);
+  document.getElementById("chatInput").focus();
+}
+
+function getGreeting() {
+  const store = STORES.find(s => s.id === currentStoreId);
+  const storeName = store ? store.name : "H&M";
+  const name = displayNames[currentUser] || currentUser || "there";
+  const profiles = {
+    jack:  `Hi ${name}! 👋 Great to have you back at ${storeName}! You have **340 loyalty points** — that's $17 in rewards. What can I help you style today?`,
+    nancy: `Welcome back, ${name}! ✨ You're shopping at ${storeName} with **890 loyalty points** ($44.50 in rewards!). Ready to find your next favourite piece?`,
+    guest: `Welcome to ${storeName}! 🛍️ I'm Alex, your personal style assistant. Whether you're looking for a special occasion outfit, something on a budget, or just want to browse — I'm here to help!`,
+  };
+  return profiles[currentUser] || profiles.guest;
+}
+
+// -----------------------------------------------------------------------
+// Chat sending
+// -----------------------------------------------------------------------
+async function handleSend() {
+  const text = document.getElementById("chatInput").value.trim();
+  if (!text && !pendingImage) return;
+  if (isBotTyping) return;
+
+  const imgToSend = pendingImage;
+  addUserMessage(text, imgToSend);
+
+  document.getElementById("chatInput").value = "";
+  clearImage();
+  hideQuickReplies();
+  isBotTyping = true;
+  document.getElementById("sendBtn").disabled = true;
+  showTyping();
+
+  try {
+    const payload = {
+      message: text,
+      store_id: currentStoreId || "hm-nyc-5th",
+      user_id: currentUser || "guest",
+      image_base64: imgToSend?.base64 || null,
+      image_mime:   imgToSend?.mime   || null,
+      history:      conversationHistory,
+    };
+
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    removeTyping();
+
+    // Update history from server (server cleaned up image blocks)
+    conversationHistory = data.history || conversationHistory;
+
+    // Render response
+    const msgEl = addBotMessage(data.reply);
+
+    if (data.outfit && data.outfit.length >= 3) {
+      appendOutfitCard(msgEl, data.outfit);
+    } else if (data.products && data.products.length > 0) {
+      appendProductGrid(msgEl, data.products);
+    }
+
+    if (data.garments && data.garments.length > 0) {
+      appendGarmentChips(msgEl, data.garments);
+    }
+
+  } catch (err) {
+    removeTyping();
+    addBotMessage("Sorry, I had a bit of trouble there. Please try again! 🙏");
+    console.error(err);
+  } finally {
+    isBotTyping = false;
+    document.getElementById("sendBtn").disabled = false;
+  }
+}
+
+function sendQuick(text) {
+  document.getElementById("chatInput").value = text;
+  handleSend();
+}
+
+// -----------------------------------------------------------------------
+// Message rendering
+// -----------------------------------------------------------------------
+function addUserMessage(text, image) {
+  const msgs = document.getElementById("chatMessages");
+  const row = document.createElement("div");
+  row.className = "msg-row user msg-animate";
+
+  let html = `<div class="msg-content">`;
+  if (image) {
+    html += `<img class="msg-image" src="${esc(image.base64)}" alt="uploaded photo">`;
+  }
+  if (text) {
+    html += `<div class="msg-bubble">${escHtml(text)}</div>`;
+  }
+  html += `<div class="msg-meta">${timestamp()}</div></div>`;
+  row.innerHTML = html;
+  msgs.appendChild(row);
+  scrollBottom();
+  return row;
+}
+
+function addBotMessage(text) {
+  const msgs = document.getElementById("chatMessages");
+  const row = document.createElement("div");
+  row.className = "msg-row bot msg-animate";
+  row.innerHTML = `
+    <div class="msg-avatar">
+      <svg width="14" height="16" viewBox="0 0 24 24" fill="none">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="7" r="4" stroke="white" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="msg-content">
+      <div class="msg-bubble">${formatMarkdown(text)}</div>
+      <div class="msg-meta">Alex · ${timestamp()}</div>
+    </div>`;
+  msgs.appendChild(row);
+  scrollBottom();
+  return row.querySelector(".msg-content");
+}
+
+function appendProductGrid(contentEl, products) {
+  const grid = document.createElement("div");
+  grid.className = "product-grid";
+  products.slice(0, 4).forEach(p => {
+    const cat = (p.category || "").toLowerCase();
+    const emoji = CATEGORY_EMOJI[cat] || "🛍️";
+    const card = document.createElement("div");
+    card.className = "product-card";
+    card.innerHTML = `
+      <div class="product-img-placeholder">${emoji}</div>
+      <div class="product-cat">${esc(p.category)}</div>
+      <div class="product-name">${esc(p.name)}</div>
+      <div class="product-price">${esc(p.price)}</div>
+      <button class="add-cart-btn" onclick="addToCart('${esc(p.id)}','${esc(p.name)}','${esc(p.price)}','${emoji}',this)">
+        + Add to Bag
+      </button>`;
+    grid.appendChild(card);
+  });
+  contentEl.appendChild(grid);
+  scrollBottom();
+}
+
+function appendOutfitCard(contentEl, items) {
+  const card = document.createElement("div");
+  card.className = "outfit-card";
+  const total = items.reduce((sum, p) => {
+    const price = parseFloat((p.price || "$0").replace("$",""));
+    return sum + (isNaN(price) ? 0 : price);
+  }, 0);
+
+  const itemsHtml = items.slice(0, 5).map(p => {
+    const cat = (p.category || "").toLowerCase();
+    const emoji = CATEGORY_EMOJI[cat] || "🛍️";
+    return `<div class="outfit-item">
+      <div class="outfit-item-icon">${emoji}</div>
+      <div class="outfit-item-info">
+        <div class="outfit-item-name">${esc(p.name)}</div>
+        <div class="outfit-item-price">${esc(p.price)}</div>
+      </div>
+    </div>`;
+  }).join("");
+
+  card.innerHTML = `
+    <div class="outfit-header">
+      <span class="outfit-badge">Complete Look</span>
+      <span class="outfit-title">Curated for you</span>
+    </div>
+    <div class="outfit-items">${itemsHtml}</div>
+    <div class="outfit-total">Total look: $${total.toFixed(2)}</div>
+    <button class="add-all-btn" onclick="addOutfitToCart(${JSON.stringify(items).replace(/"/g,'&quot;')},this)">
+      Add Complete Look to Bag
+    </button>`;
+  contentEl.appendChild(card);
+  scrollBottom();
+}
+
+function appendGarmentChips(contentEl, garments) {
+  if (!garments || garments.length === 0) return;
+  const wrap = document.createElement("div");
+  wrap.className = "garment-chips";
+  garments.forEach(g => {
+    const chip = document.createElement("div");
+    chip.className = "garment-chip";
+    chip.innerHTML = `🔍 ${escHtml(g)}`;
+    chip.onclick = () => sendQuick(`Show me items similar to a ${g}`);
+    wrap.appendChild(chip);
+  });
+  contentEl.appendChild(wrap);
+  scrollBottom();
+}
+
+// -----------------------------------------------------------------------
+// Typing indicator
+// -----------------------------------------------------------------------
+function showTyping() {
+  const msgs = document.getElementById("chatMessages");
+  const row = document.createElement("div");
+  row.className = "typing-row";
+  row.id = "typingIndicator";
+  row.innerHTML = `
+    <div class="msg-avatar">
+      <svg width="14" height="16" viewBox="0 0 24 24" fill="none">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="white" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="7" r="4" stroke="white" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="typing-bubble">
+      <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+    </div>`;
+  msgs.appendChild(row);
+  scrollBottom();
+}
+function removeTyping() {
+  const el = document.getElementById("typingIndicator");
+  if (el) el.remove();
+}
+
+// -----------------------------------------------------------------------
+// Cart
+// -----------------------------------------------------------------------
+function addToCart(id, name, priceStr, emoji, btn) {
+  const price = parseFloat(priceStr.replace("$","")) || 0;
+  const existing = cart.find(i => i.id === id);
+  if (existing) {
+    existing.qty++;
+  } else {
+    cart.push({ id, name, price, qty: 1, emoji });
+  }
+  updateCartBadge();
+  if (btn) {
+    btn.textContent = "✓ Added!";
+    btn.classList.add("added");
+    setTimeout(() => { btn.textContent = "+ Add to Bag"; btn.classList.remove("added"); }, 1500);
+  }
+}
+
+function addOutfitToCart(items, btn) {
+  items.forEach(p => {
+    const cat = (p.category || "").toLowerCase();
+    const emoji = CATEGORY_EMOJI[cat] || "🛍️";
+    const price = parseFloat((p.price || "$0").replace("$","")) || 0;
+    const existing = cart.find(i => i.id === p.id);
+    if (existing) existing.qty++;
+    else cart.push({ id: p.id, name: p.name, price, qty: 1, emoji });
+  });
+  updateCartBadge();
+  if (btn) { btn.textContent = "✓ Added to Bag!"; btn.style.background = "#2E7D50"; }
+}
+
+function updateCartBadge() {
+  const total = cart.reduce((s, i) => s + i.qty, 0);
+  const badge = document.getElementById("cartBadge");
+  badge.textContent = total;
+  badge.classList.toggle("visible", total > 0);
+}
+
+function renderCart() {
+  const body = document.getElementById("cartBody");
+  if (cart.length === 0) {
+    body.innerHTML = `<div class="cart-empty">🛍️<br><br>Your bag is empty.<br>Start shopping to add items!</div>`;
+    return;
+  }
+  const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  const items = cart.map((item, idx) => `
+    <div class="cart-item">
+      <div class="cart-item-icon">${item.emoji}</div>
+      <div class="cart-item-info">
+        <div class="cart-item-name">${escHtml(item.name)}</div>
+        <div class="cart-item-price">$${item.price.toFixed(2)} each</div>
+      </div>
+      <div class="qty-controls">
+        <button class="qty-btn" onclick="changeQty(${idx},-1)">−</button>
+        <span class="qty-num">${item.qty}</span>
+        <button class="qty-btn" onclick="changeQty(${idx},1)">+</button>
+      </div>
+    </div>`).join("");
+
+  body.innerHTML = `
+    ${items}
+    <div class="cart-subtotal">
+      <span>Subtotal (${cart.reduce((s,i)=>s+i.qty,0)} items)</span>
+      <span>$${subtotal.toFixed(2)}</span>
+    </div>
+    <button class="checkout-btn" onclick="mockCheckout()">Proceed to Checkout →</button>`;
+}
+
+function changeQty(idx, delta) {
+  cart[idx].qty += delta;
+  if (cart[idx].qty <= 0) cart.splice(idx, 1);
+  updateCartBadge();
+  renderCart();
+}
+
+function mockCheckout() {
+  closeModal("cartModal");
+  addBotMessage("Thank you for your order! 🎉 Your items will be ready for collection or shipped within 2–3 business days. Your loyalty points have been updated. Happy shopping! 🛍️");
+  cart = [];
+  updateCartBadge();
+}
+
+// -----------------------------------------------------------------------
+// Image upload
+// -----------------------------------------------------------------------
+function triggerImagePicker() {
+  document.getElementById("imageInput").click();
+}
+
+function handleImageSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    alert("Image must be under 5MB. Please choose a smaller photo.");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUri = e.target.result;
+    pendingImage = { base64: dataUri, mime: file.type || "image/jpeg" };
+    document.getElementById("imagePreviewThumb").src = dataUri;
+    document.getElementById("imagePreviewBar").style.display = "flex";
+    document.getElementById("chatInput").placeholder = "What are you looking for? (or just send the photo)";
+    document.getElementById("chatInput").focus();
+  };
+  reader.readAsDataURL(file);
+  event.target.value = "";
+}
+
+function clearImage() {
+  pendingImage = null;
+  document.getElementById("imagePreviewBar").style.display = "none";
+  document.getElementById("imagePreviewThumb").src = "";
+  document.getElementById("chatInput").placeholder = "Ask Alex anything…";
+}
+
+// -----------------------------------------------------------------------
+// Orders
+// -----------------------------------------------------------------------
+const ORDER_DATA = {
+  "ORD-1001": {
+    status: "Delivered",
+    statusColor: "#2E7D50",
+    placed: "Mar 18, 2025",
+    delivered: "Mar 22, 2025",
+    tracking: "1Z999AA10123456784",
+    items: [{ name: "Elegant Black Wrap Dress", qty: 1, price: "$89.99", emoji: "👗" }],
+    total: "$89.99",
+  },
+  "ORD-1002": {
+    status: "Shipped",
+    statusColor: "#1565C0",
+    placed: "Mar 27, 2025",
+    estimatedDelivery: "Apr 1, 2025",
+    tracking: "1Z999AA10123456785",
+    carrier: "UPS",
+    lastUpdate: "In transit — departed sorting facility",
+    items: [
+      { name: "Pearl Statement Necklace", qty: 1, price: "$44.99", emoji: "💎" },
+      { name: "Clutch Evening Bag",       qty: 1, price: "$59.99", emoji: "👜" },
+    ],
+    total: "$104.98",
+  },
+  "ORD-1003": {
+    status: "Processing",
+    statusColor: "#E65100",
+    placed: "Mar 29, 2025",
+    estimatedShip: "Apr 1, 2025",
+    items: [{ name: "Sequin Cocktail Dress", qty: 1, price: "$129.99", emoji: "✨" }],
+    total: "$129.99",
+  },
+};
+
+const USER_ORDERS = {
+  jack:  ["ORD-1001"],
+  nancy: ["ORD-1002", "ORD-1003"],
+};
+
+function renderOrders() {
+  const body = document.getElementById("ordersBody");
+  const orderIds = USER_ORDERS[currentUser] || [];
+
+  if (!currentUser || currentUser === "guest" || orderIds.length === 0) {
+    body.innerHTML = `<div style="text-align:center;padding:40px 20px;color:#666;font-size:14px;">
+      📦<br><br>No previous orders found.</div>`;
+    return;
+  }
+
+  const name = displayNames[currentUser] || currentUser;
+  body.innerHTML = `<div style="font-size:12px;color:#666;margin-bottom:14px;">
+    Showing orders for <strong>${escHtml(name)}</strong></div>` +
+    orderIds.map(id => {
+      const o = ORDER_DATA[id];
+      if (!o) return "";
+      const itemsHtml = o.items.map(i =>
+        `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;
+             border-bottom:0.5px solid rgba(0,0,0,0.06);">
+          <span style="font-size:20px;">${i.emoji}</span>
+          <div style="flex:1;">
+            <div style="font-size:12px;font-weight:600;color:#111;">${escHtml(i.name)}</div>
+            <div style="font-size:11px;color:#666;">Qty: ${i.qty} · ${i.price}</div>
+          </div>
+        </div>`
+      ).join("");
+
+      let detailsHtml = "";
+      if (o.delivered)        detailsHtml += `<div class="order-detail-row"><span>Delivered</span><span>${o.delivered}</span></div>`;
+      if (o.estimatedDelivery) detailsHtml += `<div class="order-detail-row"><span>Est. Delivery</span><span>${o.estimatedDelivery}</span></div>`;
+      if (o.estimatedShip)    detailsHtml += `<div class="order-detail-row"><span>Est. Ships</span><span>${o.estimatedShip}</span></div>`;
+      if (o.tracking)         detailsHtml += `<div class="order-detail-row"><span>Tracking</span><span style="font-size:10px;font-family:monospace;">${o.tracking}</span></div>`;
+      if (o.lastUpdate)       detailsHtml += `<div class="order-detail-row"><span>Update</span><span style="font-size:10px;">${o.lastUpdate}</span></div>`;
+
+      return `<div style="border:1px solid rgba(0,0,0,0.09);border-radius:14px;
+                   padding:12px;margin-bottom:12px;background:#FAFAFA;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:13px;font-weight:700;color:#111;">${id}</span>
+          <span style="font-size:11px;font-weight:700;color:${o.statusColor};
+                background:${o.statusColor}18;padding:3px 9px;border-radius:10px;">
+            ${o.status}
+          </span>
+        </div>
+        <div class="order-detail-row" style="margin-bottom:6px;">
+          <span>Placed</span><span>${o.placed}</span>
+        </div>
+        ${detailsHtml}
+        <div style="margin:10px 0 6px;">${itemsHtml}</div>
+        <div style="display:flex;justify-content:flex-end;font-size:13px;
+             font-weight:700;color:#111;padding-top:6px;">
+          Total: ${o.total}
+        </div>
+      </div>`;
+    }).join("");
+}
+
+// -----------------------------------------------------------------------
+// Modals
+// -----------------------------------------------------------------------
+function openModal(id) {
+  if (id === "cartModal")   renderCart();
+  if (id === "ordersModal") renderOrders();
+  document.getElementById(id).classList.add("open");
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+// -----------------------------------------------------------------------
+// Quick replies
+// -----------------------------------------------------------------------
+function hideQuickReplies() {
+  if (quickRepliesShown) {
+    document.getElementById("quickReplies").style.display = "none";
+    quickRepliesShown = false;
+  }
+}
+
+// -----------------------------------------------------------------------
+// Utilities
+// -----------------------------------------------------------------------
+function scrollBottom() {
+  const el = document.getElementById("chatMessages");
+  setTimeout(() => { el.scrollTop = el.scrollHeight; }, 50);
+}
+
+function timestamp() {
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes();
+  return `${h}:${m.toString().padStart(2,'0')}`;
+}
+
+function escHtml(str) {
+  if (!str) return "";
+  return String(str)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function esc(val) {
+  if (!val) return "";
+  return String(val).replace(/'/g,"\\'").replace(/"/g,'&quot;');
+}
+
+function formatMarkdown(text) {
+  if (!text) return "";
+  // Bold: **text** or __text__
+  text = escHtml(text)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/__(.+?)__/g, "<strong>$1</strong>")
+    .replace(/\*(.+?)\*/g, "<em>$1</em>")
+    .replace(/\n/g, "<br>");
+  return text;
+}
+
+// -----------------------------------------------------------------------
+// Boot
+// -----------------------------------------------------------------------
+buildStoreLists();
+applyDisplayNames();
+</script>
+</body>
+</html>
